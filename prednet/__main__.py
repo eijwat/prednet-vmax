@@ -85,6 +85,8 @@ def main(argv=None):
     p.add_argument("--test-ratio", type=float, default=0.1,
                    help="fraction of frames at the end used for test_list.txt")
     p.add_argument("--prefix", default="frame", help="file name prefix")
+    p.add_argument("--crop", choices=["center"], default=None,
+                   help="cut the centred square out of each frame before resizing")
 
     p = sub.add_parser("config", help="print the effective config")
     p.add_argument("config", nargs="?")
@@ -145,7 +147,7 @@ def main(argv=None):
     elif args.command == "prepare":
         from .prepare import prepare
         prepare(args.video, args.out, width=args.width, height=args.height,
-                test_ratio=args.test_ratio, prefix=args.prefix)
+                test_ratio=args.test_ratio, prefix=args.prefix, crop=args.crop)
 
     elif args.command == "config":
         cfg = config_mod.load_config(args.config, args.overrides)

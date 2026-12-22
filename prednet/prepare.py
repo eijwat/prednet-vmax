@@ -20,12 +20,24 @@ import sys
 import cv2
 
 
-def prepare(video, out_dir, width=-1, height=-1, test_ratio=0.1, prefix="frame"):
+def center_square(image):
+    """Cut the largest centred square out of an image (H, W, C)."""
+    h, w = image.shape[:2]
+    s = min(h, w)
+    top, left = (h - s) // 2, (w - s) // 2
+    return image[top:top + s, left:left + s]
+
+
+def prepare(video, out_dir, width=-1, height=-1, test_ratio=0.1, prefix="frame",
+            crop=None):
     """Extract frames of ``video`` into ``out_dir``. Returns the frame count.
 
+    crop   "center" : cut the centred square out of each frame before resizing.
     width  > 0 : resize to this width; the height follows the aspect ratio
                  unless ``height`` > 0 is also given.
     """
+    if crop not in (None, "center"):
+        raise ValueError("crop must be None or 'center': %r" % (crop,))
     os.makedirs(out_dir, exist_ok=True)
     vidcap = cv2.VideoCapture(video)
     if not vidcap.isOpened():
@@ -37,6 +49,8 @@ def prepare(video, out_dir, width=-1, height=-1, test_ratio=0.1, prefix="frame")
         if not success:
             break
         name = "%s_%08d.jpg" % (prefix, len(names))
+        if crop == "center":
+            image = center_square(image)
         if width > 0:
             h = height if height > 0 else int(image.shape[0] * float(width) / image.shape[1])
             image = cv2.resize(image, (width, h))
