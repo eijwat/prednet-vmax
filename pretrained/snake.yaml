@@ -1,0 +1,9 @@
+# Prediction settings for the pretrained rotating-snake models (see README).
+name: snake_pretrained
+data:
+  size: [192, 192]
+model:
+  channels: [3, 48, 96, 192]
+predict:
+  input_len: 20
+  ext: 10

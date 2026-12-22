@@ -52,6 +52,8 @@ prednet_refactor/
     io.py         run folders, checkpoints, images
     losses/       CorrWise loss (optical-flow based)
   configs/        one YAML file per experiment
+  pretrained/     two trained models for the rotating-snakes illusion
+  snake/          the snake image, its control, and their frame lists
   tests/          checks against the original code
   legacy/         the original scripts, kept for reference
 ```
@@ -103,6 +105,39 @@ cd ~/Claude/prednet_refactor
    ```
    python3 -m prednet predict $PREDNET_RUNS/2026-11-05_1430_sample
    ```
+
+## Pretrained models: rotating snakes
+
+`pretrained/` holds two models that predict rotation for the rotating-snakes
+illusion (`snake/snake.jpg`) and none for its control (`snake/antisnake.jpg`).
+They need neither the data folder nor any training:
+
+```
+M=snake_seed29_ccw_5000        # or snake_seed41_cw_5000
+for S in snake antisnake; do
+    python3 -m prednet predict --config pretrained/snake.yaml \
+        --weights pretrained/$M.pth --list snake/${S}_list.txt --out out/$M/$S
+    python3 -m prednet flow out/$M/$S
+done
+```
+
+`prednet flow` measures Lucas-Kanade flow between the first two predictions
+after 20 identical input frames (`test_19y_0.jpg` -> `test_19y_1.jpg`) and
+writes `flow_19y_0_19y_1/flow.png`. `tangential` is the mean rotational
+component around the image centre in pixels per frame; positive is clockwise.
+Values measured on an NVIDIA A100 (other hardware may differ slightly):
+
+| Model | Rotation of the snake image | snake | antisnake |
+|---|---|---|---|
+| `snake_seed41_cw_5000.pth` | clockwise (opposite to the perceived direction) | +0.334 | -0.005 |
+| `snake_seed29_ccw_5000.pth` | counter-clockwise (the perceived direction) | -0.160 | -0.003 |
+
+Both were trained for 5,000 frames at 192x192, with `configs/snake_long.yaml`
+and seeds 41 and 29 (set your own training frames in the config). They were selected from 200
+seeds for this effect. The rotation depends strongly on the seed and on the
+training length: it fades, and for seed 29 reverses, with longer training. GPU
+training is not bit-reproducible, so retraining gives similar but not identical
+weights.
 
 ## Configs
 

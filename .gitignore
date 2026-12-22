@@ -12,3 +12,6 @@ venv/
 .wheels/
 data/
 local/
+
+# The two released models are the exception to *.pth above.
+!pretrained/*.pth
