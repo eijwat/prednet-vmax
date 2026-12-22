@@ -24,7 +24,7 @@ prepare VIDEO --out DIR [options]
 
 flow PRED_DIR [--pair A:B] [--set key=value ...]
     Lucas-Kanade flow between test_<A>.jpg and test_<B>.jpg of a prediction
-    folder and its rotation around the centre (default pair 19x:19y_0).
+    folder and its rotation around the centre (default pair 19y_0:19y_1).
 
 flow-scan DIR [DIR ...] [--pair A:B] [--set key=value ...] [--csv FILE]
     Flow of every prediction folder under the DIRs (e.g. batch folders), one
@@ -99,7 +99,7 @@ def main(argv=None):
     p = sub.add_parser("flow", help="optical flow and rotation of predictions")
     p.add_argument("pred_dirs", nargs="+", help="prediction folder(s)")
     p.add_argument("--pair", action="append", default=[], metavar="A:B",
-                   help="frames test_A.jpg -> test_B.jpg (repeatable; default 19x:19y_0)")
+                   help="frames test_A.jpg -> test_B.jpg (repeatable; default 19y_0:19y_1)")
     p.add_argument("--set", dest="flow_sets", action="append", default=[], metavar="KEY=VALUE",
                    help="Lucas-Kanade parameter (see prednet/flow.py)")
     p.add_argument("--scale", type=float, default=10.0, help="arrow scale in flow.png")
@@ -172,13 +172,13 @@ def main(argv=None):
         from .flow import flow_dir, format_summary, parse_params
         params = parse_params(args.flow_sets)
         for d in args.pred_dirs:
-            for pair in args.pair or ["19x:19y_0"]:
+            for pair in args.pair or ["19y_0:19y_1"]:
                 s = flow_dir(d, pair, params, save=not args.no_save, scale=args.scale)
                 print("%s  %s  %s" % (d, pair, format_summary(s)))
 
     elif args.command == "flow-scan":
         from .flow import parse_params, scan, write_scan
-        rows = scan(args.roots, args.pair or ["19x:19y_0"], parse_params(args.flow_sets),
+        rows = scan(args.roots, args.pair or ["19y_0:19y_1"], parse_params(args.flow_sets),
                     save=args.save)
         path = args.csv or os.path.join(args.roots[0], "flow_scan.csv")
         write_scan(rows, path)

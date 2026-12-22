@@ -14,8 +14,8 @@ In image coordinates (y downwards) t > 0 is clockwise on screen.
 
 Command line:
 
-    python3 -m prednet flow PRED_DIR                      # 19x -> 19y_0
-    python3 -m prednet flow PRED_DIR --pair 19y_0:19y_1   # any two frames
+    python3 -m prednet flow PRED_DIR                      # 19y_0 -> 19y_1 (default)
+    python3 -m prednet flow PRED_DIR --pair 19x:19y_0     # last input -> prediction
     python3 -m prednet flow PRED_DIR --set max_corners=200 --set quality_level=0.1
 
 ``--pair A:B`` names test_<A>.jpg and test_<B>.jpg in PRED_DIR. Results
@@ -124,7 +124,7 @@ def parse_pair(pair):
     return a, b
 
 
-def flow_dir(pred_dir, pair="19x:19y_0", params=None, save=True, scale=10.0):
+def flow_dir(pred_dir, pair="19y_0:19y_1", params=None, save=True, scale=10.0):
     a, b = parse_pair(pair)
     p1 = os.path.join(pred_dir, "test_%s.jpg" % a)
     p2 = os.path.join(pred_dir, "test_%s.jpg" % b)
@@ -175,7 +175,7 @@ SCAN_FIELDS = ["run", "seed", "checkpoint", "stimulus", "pair", "n", "tangential
                "tangential_abs_mean", "length_mean", "clockwise_fraction"]
 
 
-def scan(roots, pairs=("19x:19y_0",), params=None, save=False):
+def scan(roots, pairs=("19y_0:19y_1",), params=None, save=False):
     """Flow summary of every prediction folder under ``roots`` (list of rows)."""
     rows = []
     for root in roots:
