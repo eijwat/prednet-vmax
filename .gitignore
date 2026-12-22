@@ -7,3 +7,8 @@ log_t.txt
 log_p.txt
 model.dot
 *.pth
+venv/
+.venv/
+.wheels/
+data/
+local/
