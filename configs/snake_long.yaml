@@ -1,0 +1,18 @@
+# Longer training of the candidate seeds (prednet-vmax): 100,000 frames,
+# a checkpoint every 5,000 frames, each predicted on snake and antisnake.
+# Run:  python3 -m prednet batch configs/snake_long.yaml --set "batch.seeds=[41,29]" --set batch.repeats=2
+name: snake_long
+data:
+  size: [192, 192]
+model:
+  channels: [3, 48, 96, 192]
+  init_weights: null
+train:
+  period: 100000
+  save_every: 5000
+batch:
+  datasets:
+    train: ${PREDNET_DATA}/frames/snake_train/train_list.txt
+  stimuli: [vmax_snake, vmax_antisnake]
+  checkpoints: [5000, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000,
+                55000, 60000, 65000, 70000, 75000, 80000, 85000, 90000, 95000, 100000]

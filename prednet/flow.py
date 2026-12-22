@@ -82,6 +82,7 @@ def rotation(vectors, center, min_radius=0.0, min_length=0.0):
     return {
         "n": n,
         "tangential_mean": float(t.mean()) if n else 0.0,   # >0 clockwise (px/frame)
+        "tangential_median": float(np.median(t)) if n else 0.0,  # robust to outliers
         "tangential_abs_mean": float(np.abs(t).mean()) if n else 0.0,
         "length_mean": float(length.mean()) if n else 0.0,
         "clockwise_fraction": float((t > 0).mean()) if n else 0.0,
@@ -143,8 +144,8 @@ def parse_params(sets):
 
 
 def format_summary(s):
-    return ("n=%d  tangential=%+.4f  |t|=%.4f  len=%.4f  cw=%.2f" %
-            (s["n"], s["tangential_mean"], s["tangential_abs_mean"],
+    return ("n=%d  tangential=%+.4f  median=%+.4f  |t|=%.4f  len=%.4f  cw=%.2f" %
+            (s["n"], s["tangential_mean"], s["tangential_median"], s["tangential_abs_mean"],
              s["length_mean"], s["clockwise_fraction"]))
 
 
@@ -172,7 +173,7 @@ def run_info(pred_dir):
 
 
 SCAN_FIELDS = ["run", "seed", "checkpoint", "stimulus", "pair", "n", "tangential_mean",
-               "tangential_abs_mean", "length_mean", "clockwise_fraction"]
+               "tangential_median", "tangential_abs_mean", "length_mean", "clockwise_fraction"]
 
 
 def scan(roots, pairs=("19y_0:19y_1",), params=None, save=False):
