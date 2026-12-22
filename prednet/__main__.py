@@ -22,6 +22,10 @@ stimuli [NAME ...]
 prepare VIDEO --out DIR [options]
     Cut a video into frames and write train_list.txt / test_list.txt.
 
+flow PRED_DIR [--pair A:B] [--set key=value ...]
+    Lucas-Kanade flow between test_<A>.jpg and test_<B>.jpg of a prediction
+    folder and its rotation around the centre (default pair 19x:19y_0).
+
 config [CONFIG] [--set key=value ...]
     Print the full config (defaults filled in) without running anything.
 
@@ -88,6 +92,15 @@ def main(argv=None):
     p.add_argument("--crop", choices=["center"], default=None,
                    help="cut the centred square out of each frame before resizing")
 
+    p = sub.add_parser("flow", help="optical flow and rotation of predictions")
+    p.add_argument("pred_dirs", nargs="+", help="prediction folder(s)")
+    p.add_argument("--pair", action="append", default=[], metavar="A:B",
+                   help="frames test_A.jpg -> test_B.jpg (repeatable; default 19x:19y_0)")
+    p.add_argument("--set", dest="flow_sets", action="append", default=[], metavar="KEY=VALUE",
+                   help="Lucas-Kanade parameter (see prednet/flow.py)")
+    p.add_argument("--scale", type=float, default=10.0, help="arrow scale in flow.png")
+    p.add_argument("--no-save", action="store_true", help="only print the summary")
+
     p = sub.add_parser("config", help="print the effective config")
     p.add_argument("config", nargs="?")
     _add_set(p)
@@ -143,6 +156,14 @@ def main(argv=None):
             print("%s (%d frames):" % (name, len(entries)))
             for e in entries:
                 print("  " + e[0])
+
+    elif args.command == "flow":
+        from .flow import flow_dir, format_summary, parse_params
+        params = parse_params(args.flow_sets)
+        for d in args.pred_dirs:
+            for pair in args.pair or ["19x:19y_0"]:
+                s = flow_dir(d, pair, params, save=not args.no_save, scale=args.scale)
+                print("%s  %s  %s" % (d, pair, format_summary(s)))
 
     elif args.command == "prepare":
         from .prepare import prepare
