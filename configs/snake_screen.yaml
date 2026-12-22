@@ -1,0 +1,23 @@
+# Seed screening for the rotating-snake illusion (prednet-vmax).
+# Short training at 192x192, then
+# prediction on the snake illusion and its anti-illusion control.
+#
+# Frames:  python3 -m prednet prepare VIDEO --out ${PREDNET_DATA}/frames/snake_train \
+#              --crop center --width 192 --height 192
+# Run:     python3 -m prednet batch configs/snake_screen.yaml \
+#              --set "batch.seeds=[0,1,2,3]" --set batch.repeats=4
+# Flow:    python3 -m prednet flow-scan ${PREDNET_RUNS}/<batch folder>
+name: snake_screen
+data:
+  size: [192, 192]
+model:
+  channels: [3, 48, 96, 192]
+  init_weights: null
+train:
+  period: 3000
+  save_every: 1000
+batch:
+  datasets:
+    train: ${PREDNET_DATA}/frames/snake_train/train_list.txt
+  stimuli: [vmax_snake, vmax_antisnake]
+  checkpoints: [1000, 2000, 3000]

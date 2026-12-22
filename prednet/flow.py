@@ -146,3 +146,55 @@ def format_summary(s):
     return ("n=%d  tangential=%+.4f  |t|=%.4f  len=%.4f  cw=%.2f" %
             (s["n"], s["tangential_mean"], s["tangential_abs_mean"],
              s["length_mean"], s["clockwise_fraction"]))
+
+
+def find_predictions(root):
+    """Prediction folders (``.../predictions/<ckpt>_<stimulus>``) under root."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        if os.path.basename(os.path.dirname(dirpath)) == "predictions":
+            out.append(dirpath)
+            dirnames[:] = []
+    return out
+
+
+def run_info(pred_dir):
+    """(run_dir, seed, checkpoint, stimulus) of a prediction folder."""
+    run_dir = os.path.dirname(os.path.dirname(pred_dir))
+    ckpt, _, stim = os.path.basename(pred_dir).partition("_")
+    seed = None
+    cfg_path = os.path.join(run_dir, "config.yaml")
+    if os.path.exists(cfg_path):
+        with open(cfg_path) as f:
+            seed = (yaml.safe_load(f) or {}).get("train", {}).get("seed")
+    return run_dir, seed, ckpt, stim
+
+
+SCAN_FIELDS = ["run", "seed", "checkpoint", "stimulus", "pair", "n", "tangential_mean",
+               "tangential_abs_mean", "length_mean", "clockwise_fraction"]
+
+
+def scan(roots, pairs=("19x:19y_0",), params=None, save=False):
+    """Flow summary of every prediction folder under ``roots`` (list of rows)."""
+    rows = []
+    for root in roots:
+        for d in find_predictions(root):
+            run_dir, seed, ckpt, stim = run_info(d)
+            for pair in pairs:
+                a, b = parse_pair(pair)
+                if not (os.path.exists(os.path.join(d, "test_%s.jpg" % a)) and
+                        os.path.exists(os.path.join(d, "test_%s.jpg" % b))):
+                    continue
+                s = flow_dir(d, pair, params, save=save)
+                rows.append({"run": os.path.relpath(run_dir, root), "seed": seed,
+                             "checkpoint": ckpt, "stimulus": stim, "pair": pair,
+                             **{k: s[k] for k in SCAN_FIELDS[5:]}})
+    return rows
+
+
+def write_scan(rows, path):
+    with open(path, "w", newline="") as f:
+        wr = csv.DictWriter(f, fieldnames=SCAN_FIELDS)
+        wr.writeheader()
+        wr.writerows(rows)

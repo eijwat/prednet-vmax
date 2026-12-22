@@ -26,6 +26,10 @@ flow PRED_DIR [--pair A:B] [--set key=value ...]
     Lucas-Kanade flow between test_<A>.jpg and test_<B>.jpg of a prediction
     folder and its rotation around the centre (default pair 19x:19y_0).
 
+flow-scan DIR [DIR ...] [--pair A:B] [--set key=value ...] [--csv FILE]
+    Flow of every prediction folder under the DIRs (e.g. batch folders), one
+    row per run / checkpoint / stimulus / pair. Writes DIR/flow_scan.csv.
+
 config [CONFIG] [--set key=value ...]
     Print the full config (defaults filled in) without running anything.
 
@@ -101,6 +105,13 @@ def main(argv=None):
     p.add_argument("--scale", type=float, default=10.0, help="arrow scale in flow.png")
     p.add_argument("--no-save", action="store_true", help="only print the summary")
 
+    p = sub.add_parser("flow-scan", help="flow of all predictions under folders")
+    p.add_argument("roots", nargs="+", help="batch or run folder(s)")
+    p.add_argument("--pair", action="append", default=[], metavar="A:B")
+    p.add_argument("--set", dest="flow_sets", action="append", default=[], metavar="KEY=VALUE")
+    p.add_argument("--csv", help="output CSV (default ROOT/flow_scan.csv of the first root)")
+    p.add_argument("--save", action="store_true", help="also write flow_<A>_<B>/ in each folder")
+
     p = sub.add_parser("config", help="print the effective config")
     p.add_argument("config", nargs="?")
     _add_set(p)
@@ -164,6 +175,18 @@ def main(argv=None):
             for pair in args.pair or ["19x:19y_0"]:
                 s = flow_dir(d, pair, params, save=not args.no_save, scale=args.scale)
                 print("%s  %s  %s" % (d, pair, format_summary(s)))
+
+    elif args.command == "flow-scan":
+        from .flow import parse_params, scan, write_scan
+        rows = scan(args.roots, args.pair or ["19x:19y_0"], parse_params(args.flow_sets),
+                    save=args.save)
+        path = args.csv or os.path.join(args.roots[0], "flow_scan.csv")
+        write_scan(rows, path)
+        for r in rows:
+            print("%-14s seed=%-6s ck=%-6s %-16s %-12s n=%-4d t=%+.4f |t|=%.4f cw=%.2f" % (
+                r["run"], r["seed"], r["checkpoint"], r["stimulus"], r["pair"], r["n"],
+                r["tangential_mean"], r["tangential_abs_mean"], r["clockwise_fraction"]))
+        print("Wrote", path)
 
     elif args.command == "prepare":
         from .prepare import prepare
